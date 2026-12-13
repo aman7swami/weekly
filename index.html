@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101216" />
+
+    <!-- Primary SEO Meta Tags -->
+    <title>weekly. — Make every week count</title>
+    <meta
+      name="description"
+      content="weekly. is a minimalist personal planner and daily reflection workspace that tracks today's tasks, things to avoid, and tomorrow's plan with automated nightly email summaries."
+    />
+    <meta
+      name="keywords"
+      content="weekly planner, daily task tracker, minimalist productivity app, habit tracker, daily summary email, personal organizer"
+    />
+    <meta name="author" content="Aman" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://weekly.amanmswami.workers.dev/" />
+
+    <!-- Custom Minimalist SVG Favicon (Dark Square + Crisp 'w.') -->
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101216'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='system-ui,-apple-system,sans-serif' font-weight='800' font-size='34' fill='%23ffffff'%3Ew%3Ctspan fill='%2338bdf8'%3E.%3C/tspan%3E%3C/text%3E%3C/svg%3E"
+    />
+    <link
+      rel="apple-touch-icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101216'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='system-ui,-apple-system,sans-serif' font-weight='800' font-size='34' fill='%23ffffff'%3Ew%3Ctspan fill='%2338bdf8'%3E.%3C/tspan%3E%3C/text%3E%3C/svg%3E"
+    />
+
+    <!-- Open Graph / Social Sharing Tags -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="weekly." />
+    <meta property="og:title" content="weekly. — Make every week count" />
+    <meta
+      property="og:description"
+      content="Plan your week, log daily wins and things to avoid, and receive an automatic summary report in your inbox every night."
+    />
+    <meta property="og:url" content="https://weekly.amanmswami.workers.dev/" />
+
+    <!-- Twitter Card Tags -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="weekly. — Make every week count" />
+    <meta
+      name="twitter:description"
+      content="Minimalist weekly planner with automated nightly email progress reports."
+    />
+
+    <!-- Compiled Vite App Assets -->
+    <script type="module" crossorigin src="/assets/index-DxSNlDtR.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BvoCT0en.css" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <!-- Supabase Client -->
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+    ></script>
+
+    <!-- Supabase Email OTP Login Box -->
+    <div hidden id="auth-home">
+      <div
+        id="auth-box"
+        style="
+          max-width: 360px;
+          margin: 20px auto;
+          padding: 16px;
+          border: 1px solid var(--line);
+          border-radius: 12px;
+          background: var(--bg);
+          color: var(--ink);
+        "
+      >
+        <h3>Sign in to Weekly</h3>
+        <label
+          >Email address
+          <input
+            id="email-input"
+            type="email"
+            autocomplete="email"
+            required
+            placeholder="you@gmail.com"
+          />
+        </label>
+        <button
+          type="button"
+          class="primary"
+          id="send-code"
+          onclick="sendCode()"
+        >
+          Send 6-Digit Code
+        </button>
+        <div id="otp-step" hidden>
+          <label
+            >Verification code
+            <input
+              id="otp-input"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              placeholder="Enter 6-digit code"
+            />
+          </label>
+          <button type="button" id="verify-code" onclick="verifyCode()">
+            Verify &amp; Open Planner
+          </button>
+          <button type="button" id="change-email">Change email</button>
+        </div>
+        <p id="status-msg" role="status"></p>
+      </div>
+    </div>
+
+    <!-- Floating Nightly Report Cloud Sync Drawer (Only visible when signed in) -->
+    <div
+      id="cloud-report-widget"
+      hidden
+      style="
+        position: fixed;
+        bottom: 16px;
+        right: 16px;
+        z-index: 9999;
+        width: 310px;
+        max-width: calc(100vw - 32px);
+        background: #101216;
+        color: #f9fafb;
+        border: 1px solid #272b36;
+        border-radius: 14px;
+        padding: 14px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 13px;
+      "
+    >
+      <div
+        style="
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 10px;
+        "
+      >
+        <strong style="font-size: 13px; letter-spacing: 0.2px"
+          >📊 Nightly Report Sync</strong
+        >
+        <button
+          type="button"
+          id="toggle-cloud-drawer"
+          style="
+            background: transparent;
+            border: 1px solid #374151;
+            color: #d1d5db;
+            border-radius: 6px;
+            padding: 2px 8px;
+            cursor: pointer;
+            font-size: 11px;
+          "
+        >
+          Minimize
+        </button>
+      </div>
+
+      <div id="cloud-drawer-body">
+        <div style="display: flex; gap: 6px; margin-bottom: 8px">
+          <select
+            id="cloud-task-type"
+            style="
+              background: #181b22;
+              color: #f9fafb;
+              border: 1px solid #2e3340;
+              border-radius: 8px;
+              padding: 6px 8px;
+              font-size: 12px;
+            "
+          >
+            <option value="today">✅ Today</option>
+            <option value="avoid">🚫 Avoid</option>
+            <option value="tomorrow">🎯 Tomorrow</option>
+          </select>
+          <input
+            id="cloud-task-input"
+            type="text"
+            placeholder="Add to tonight's email..."
+            style="
+              flex: 1;
+              min-width: 0;
+              background: #181b22;
+              color: #f9fafb;
+              border: 1px solid #2e3340;
+              border-radius: 8px;
+              padding: 6px 10px;
+              font-size: 12px;
+            "
+          />
+          <button
+            type="button"
+            id="cloud-task-add"
+            style="
+              background: #38bdf8;
+              color: #090d16;
+              font-weight: 700;
+              border: none;
+              border-radius: 8px;
+              padding: 6px 10px;
+              cursor: pointer;
+              font-size: 12px;
+            "
+          >
+            +
+          </button>
+        </div>
+
+        <ul
+          id="cloud-task-list"
+          style="
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            max-height: 150px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+          "
+        ></ul>
+
+        <p
+          id="cloud-sync-status"
+          style="margin: 8px 0 0; font-size: 11px; color: #9ca3af"
+        >
+          Synced for tonight's report
+        </p>
+      </div>
+    </div>
+
+    <script>
+      const field = (id) => document.getElementById(id);
+      const emailInput = field("email-input"),
+        otpInput = field("otp-input"),
+        messageBox = field("status-msg");
+      let db,
+        busy = false,
+        sentTo = "";
+
+      function initWeeklyAuth() {
+        if (db || !window.supabase) return;
+        db = window.supabase.createClient(
+          "https://ixetvzuttrviswxfmjgk.supabase.co",
+          "sb_publishable_d30eLvVv44W-ELSHKmfODQ_hUM15zmY",
+        );
+        db.auth.onAuthStateChange((event, session) => {
+          window.weeklyEmail = session?.user?.email || "";
+          window.dispatchEvent(new Event("weekly-session"));
+          const widget = field("cloud-report-widget");
+          if (session?.user) {
+            widget.hidden = false;
+            loadCloudLogs();
+          } else {
+            widget.hidden = true;
+          }
+        });
+      }
+      document.addEventListener("DOMContentLoaded", initWeeklyAuth);
+
+      function resetEmail() {
+        sentTo = "";
+        emailInput.readOnly = false;
+        otpInput.value = "";
+        field("otp-step").hidden = true;
+        messageBox.textContent = "";
+        field("send-code").textContent = "Send 6-Digit Code";
+      }
+
+      field("change-email").onclick = () => {
+        resetEmail();
+        emailInput.focus();
+      };
+
+      async function requestAuth(action) {
+        if (busy) return;
+        initWeeklyAuth();
+        if (!db) {
+          messageBox.textContent =
+            "Email login needs an internet connection. Reconnect and reload, or continue as guest.";
+          return;
+        }
+        busy = true;
+        const buttons = field("auth-box").querySelectorAll("button");
+        buttons.forEach((b) => (b.disabled = true));
+        try {
+          await action();
+        } catch {
+          messageBox.textContent =
+            "Could not reach Supabase. Check your connection and try again.";
+        } finally {
+          busy = false;
+          buttons.forEach((b) => (b.disabled = false));
+        }
+      }
+
+      async function sendCode() {
+        const email = emailInput.value.trim();
+        if (!email || !emailInput.checkValidity()) {
+          messageBox.textContent = "Please enter a valid email first.";
+          return;
+        }
+        await requestAuth(async () => {
+          messageBox.textContent = "Sending code…";
+          emailInput.readOnly = true;
+          try {
+            const { error } = await db.auth.signInWithOtp({ email });
+            if (error) {
+              messageBox.textContent = error.message;
+              return;
+            }
+            sentTo = email;
+            field("otp-step").hidden = false;
+            otpInput.value = "";
+            otpInput.focus();
+            field("send-code").textContent = "Resend code";
+            messageBox.textContent =
+              "Code sent! Check your inbox and spam folder.";
+          } finally {
+            emailInput.readOnly = !!sentTo;
+          }
+        });
+      }
+
+      async function verifyCode() {
+        const email = sentTo,
+          token = otpInput.value.trim();
+        if (!email || !/^\d{6}$/.test(token)) {
+          messageBox.textContent = "Enter the six digits from your email.";
+          return;
+        }
+        await requestAuth(async () => {
+          messageBox.textContent = "Checking code…";
+          const { data, error } = await db.auth.verifyOtp({
+            email,
+            token,
+            type: "email",
+          });
+          if (error || !data?.session) {
+            messageBox.textContent =
+              "Wrong or expired code. Try again or request another.";
+            return;
+          }
+          resetEmail();
+          emailInput.value = "";
+          window.dispatchEvent(new Event("weekly-verified"));
+        });
+      }
+
+      window.weeklyLogout = async () => {
+        const { error } = await db.auth.signOut({ scope: "local" });
+        if (error) alert(error.message);
+      };
+
+      emailInput.onkeydown = (e) => {
+        if (e.key === "Enter" && !sentTo) sendCode();
+      };
+      otpInput.onkeydown = (e) => {
+        if (e.key === "Enter") verifyCode();
+      };
+
+      // --- Nightly Report Cloud Sync Logic (Supabase diary_logs) ---
+      const todayIso = () => new Date().toISOString().split("T")[0];
+
+      async function loadCloudLogs() {
+        if (!db) return;
+        const { data, error } = await db
+          .from("diary_logs")
+          .select("*")
+          .eq("log_date", todayIso())
+          .order("created_at", { ascending: true });
+
+        if (error) {
+          field("cloud-sync-status").textContent = "Sync error: " + error.message;
+          return;
+        }
+
+        const list = field("cloud-task-list");
+        list.innerHTML = "";
+        (data || []).forEach((row) => {
+          const li = document.createElement("li");
+          li.style.cssText =
+            "display:flex;align-items:center;justify-content:space-between;background:#181b22;padding:5px 8px;border-radius:7px;gap:6px;";
+
+          const badge =
+            row.task_type === "avoid"
+              ? "🚫"
+              : row.task_type === "tomorrow"
+                ? "🎯"
+                : row.is_done
+                  ? "✅"
+                  : "⬜";
+
+          const label = document.createElement("span");
+          label.textContent = `${badge} ${row.task_text}`;
+          label.style.cssText = `cursor:pointer;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${
+            row.is_done && row.task_type === "today"
+              ? "text-decoration:line-through;color:#9ca3af;"
+              : ""
+          }`;
+          label.title = "Click to toggle done";
+          label.onclick = async () => {
+            if (row.task_type !== "today") return;
+            await db
+              .from("diary_logs")
+              .update({ is_done: !row.is_done })
+              .eq("id", row.id);
+            loadCloudLogs();
+          };
+
+          const del = document.createElement("button");
+          del.textContent = "×";
+          del.type = "button";
+          del.style.cssText =
+            "background:none;border:none;color:#6b7280;cursor:pointer;font-size:14px;padding:0 2px;";
+          del.onclick = async () => {
+            await db.from("diary_logs").delete().eq("id", row.id);
+            loadCloudLogs();
+          };
+
+          li.append(label, del);
+          list.appendChild(li);
+        });
+
+        field("cloud-sync-status").textContent = `${(data || []).length} item(s) queued for tonight's report`;
+      }
+
+      async function saveCloudLog() {
+        const input = field("cloud-task-input");
+        const type = field("cloud-task-type").value;
+        const text = input.value.trim();
+        if (!text || !db) return;
+
+        const {
+          data: { user },
+        } = await db.auth.getUser();
+        if (!user) return;
+
+        input.value = "";
+        field("cloud-sync-status").textContent = "Saving…";
+
+        const { error } = await db.from("diary_logs").insert({
+          user_id: user.id,
+          user_email: user.email,
+          task_text: text,
+          task_type: type,
+          is_done: false,
+          log_date: todayIso(),
+        });
+
+        if (error) {
+          field("cloud-sync-status").textContent = "Error: " + error.message;
+        } else {
+          loadCloudLogs();
+        }
+      }
+
+      field("cloud-task-add").onclick = saveCloudLog;
+      field("cloud-task-input").onkeydown = (e) => {
+        if (e.key === "Enter") saveCloudLog();
+      };
+
+      field("toggle-cloud-drawer").onclick = () => {
+        const body = field("cloud-drawer-body");
+        const btn = field("toggle-cloud-drawer");
+        body.hidden = !body.hidden;
+        btn.textContent = body.hidden ? "Expand" : "Minimize";
+      };
+    </script>
+  </body>
+</html>
